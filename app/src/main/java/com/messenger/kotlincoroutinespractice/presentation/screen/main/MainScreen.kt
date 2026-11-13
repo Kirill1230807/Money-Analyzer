@@ -59,9 +59,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.messenger.kotlincoroutinespractice.domain.model.TransactionType
 import com.messenger.kotlincoroutinespractice.domain.model.category.Category
 import com.messenger.kotlincoroutinespractice.domain.model.transaction.Transaction
-import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionType
 import com.messenger.kotlincoroutinespractice.presentation.ui.theme.AppTheme
 import com.messenger.kotlincoroutinespractice.presentation.ui.theme.TransactionColors
 
@@ -600,8 +600,20 @@ private fun AddTransactionDialog(
 @Composable
 private fun MainScreenLightPreview() {
     val sampleCategories = listOf(
-        Category(id = 1, name = "Продукти", icon = null, isActive = true),
-        Category(id = 2, name = "Зарплата", icon = null, isActive = true)
+        Category(
+            id = 1,
+            name = "Продукти",
+            icon = null,
+            isActive = true,
+            type = TransactionType.EXPENSE
+        ),
+        Category(
+            id = 2,
+            name = "Зарплата",
+            icon = null,
+            isActive = true,
+            type = TransactionType.EXPENSE
+        )
     )
 
     val sampleTransactions = listOf(
@@ -610,24 +622,21 @@ private fun MainScreenLightPreview() {
             categoryId = 2,
             amount = 15000,
             description = "Аванс за місяць",
-            date = System.currentTimeMillis(),
-            type = TransactionType.INCOME
+            date = System.currentTimeMillis()
         ),
         Transaction(
             id = 2,
             categoryId = 1,
             amount = 850,
             description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+            date = System.currentTimeMillis() - 3600000
         ),
         Transaction(
             id = 3,
             categoryId = 1,
             amount = 850,
             description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+            date = System.currentTimeMillis() - 3600000
         )
     )
 
@@ -654,8 +663,20 @@ private fun MainScreenLightPreview() {
 @Composable
 private fun MainScreenDarkPreview() {
     val sampleCategories = listOf(
-        Category(id = 1, name = "Продукти", icon = null, isActive = true),
-        Category(id = 2, name = "Зарплата", icon = null, isActive = true)
+        Category(
+            id = 1,
+            name = "Продукти",
+            icon = null,
+            isActive = true,
+            type = TransactionType.EXPENSE
+        ),
+        Category(
+            id = 2,
+            name = "Зарплата",
+            icon = null,
+            isActive = true,
+            type = TransactionType.EXPENSE
+        )
     )
 
     val sampleTransactions = listOf(
@@ -664,24 +685,21 @@ private fun MainScreenDarkPreview() {
             categoryId = 2,
             amount = 15000,
             description = "Аванс за місяць",
-            date = System.currentTimeMillis(),
-            type = TransactionType.INCOME
+            date = System.currentTimeMillis()
         ),
         Transaction(
             id = 2,
             categoryId = 1,
             amount = 850,
             description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+            date = System.currentTimeMillis() - 3600000
         ),
         Transaction(
             id = 3,
             categoryId = 1,
             amount = 850,
             description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+            date = System.currentTimeMillis() - 3600000
         )
     )
 

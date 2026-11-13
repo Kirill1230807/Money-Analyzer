@@ -6,7 +6,6 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.messenger.kotlincoroutinespractice.data.local.entity.category.CategoryEntity
 import com.messenger.kotlincoroutinespractice.domain.model.transaction.Transaction
-import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionType
 
 @Entity(
     tableName = "transactions",
@@ -28,8 +27,7 @@ data class TransactionEntity(
     val categoryId: Long,
     val amount: Long,
     val description: String?,
-    val date: Long,
-    val type: TransactionTypeEntity
+    val date: Long
 )
 
 fun TransactionEntity.toDomain() : Transaction {
@@ -38,14 +36,17 @@ fun TransactionEntity.toDomain() : Transaction {
         categoryId = categoryId,
         amount = amount,
         description = description,
-        date = date,
-        type = type.toDomain()
+        date = date
     )
 }
 
-fun TransactionTypeEntity.toDomain(): TransactionType {
-    return when (this) {
-        TransactionTypeEntity.EXPENSE -> TransactionType.EXPENSE
-        TransactionTypeEntity.INCOME -> TransactionType.INCOME
-    }
+
+fun Transaction.toEntity() : TransactionEntity {
+    return TransactionEntity(
+        id = id,
+        categoryId = categoryId,
+        amount = amount,
+        description = description,
+        date = date,
+    )
 }
