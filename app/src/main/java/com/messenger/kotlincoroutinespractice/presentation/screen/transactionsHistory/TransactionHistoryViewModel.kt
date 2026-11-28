@@ -3,7 +3,7 @@ package com.messenger.kotlincoroutinespractice.presentation.screen.transactionsH
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.messenger.kotlincoroutinespractice.domain.model.category.Category
-import com.messenger.kotlincoroutinespractice.domain.model.transaction.Transaction
+import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionWithCategory
 import com.messenger.kotlincoroutinespractice.domain.usecases.GetCategoriesUseCase
 import com.messenger.kotlincoroutinespractice.domain.usecases.GetTransactionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,12 +11,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 data class HistoryUiState(
-    val transactions: List<Transaction> = emptyList(),
+    val transactions: List<TransactionWithCategory> = emptyList(),
     val categories: List<Category> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null
@@ -31,7 +30,7 @@ class TransactionHistoryViewModel @Inject constructor(
         combine(
             getTransactionsUseCase(),
             getCategoriesUseCase()
-        ){ transactions, categories ->
+        ) { transactions, categories ->
             HistoryUiState(
                 transactions = transactions,
                 categories = categories,
@@ -49,5 +48,4 @@ class TransactionHistoryViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = HistoryUiState()
         )
-
 }

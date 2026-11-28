@@ -28,9 +28,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.messenger.kotlincoroutinespractice.domain.model.TransactionType
 import com.messenger.kotlincoroutinespractice.domain.model.category.Category
 import com.messenger.kotlincoroutinespractice.domain.model.transaction.Transaction
-import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionType
+import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionWithCategory
 import com.messenger.kotlincoroutinespractice.presentation.ui.theme.AppTheme
 import com.messenger.kotlincoroutinespractice.presentation.ui.theme.TransactionColors
 import java.text.SimpleDateFormat
@@ -39,7 +40,7 @@ import java.util.Locale
 
 @Composable
 fun ThreeLatestTransactionBlock(
-    transactions: List<Transaction>?,
+    transactions: List<TransactionWithCategory>?,
     categories: List<Category>,
     onHistoryClick: () -> Unit
 ) {
@@ -79,8 +80,8 @@ fun ThreeLatestTransactionBlock(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                transactions.forEach { transaction ->
-                    TransactionRow(transaction, categories)
+                transactions.forEach { item ->
+                    TransactionRow(item)
                 }
                 OutlinedButton(
                     onClick = onHistoryClick,
@@ -101,14 +102,15 @@ fun ThreeLatestTransactionBlock(
 }
 
 @Composable
-fun TransactionRow(transaction: Transaction, categories: List<Category>) {
+fun TransactionRow(item: TransactionWithCategory) {
     Row(
         modifier = Modifier.fillMaxWidth()
     ) {
-        val category = categories.firstOrNull { category -> category.id == transaction.categoryId }
-        val categoryName = category?.name ?: "Без категорії"
+        val transaction = item.transaction
+        val category = item.category
+        val categoryName = category.name
         val description = transaction.description
-        val isIncome = transaction.type == TransactionType.INCOME
+        val isIncome = category.type == TransactionType.INCOME
         val isDark = isSystemInDarkTheme()
         val amountColor = if (isIncome) {
             TransactionColors.incomeColor(isDark)
@@ -170,37 +172,44 @@ fun TransactionRow(transaction: Transaction, categories: List<Category>) {
 @Preview(name = "Block preview")
 @Composable
 private fun ThreeLatestTransactionBlockPreview() {
+    val sampleCategories = listOf(
+        Category(id = 1, name = "Продукти", icon = null, isActive = true, type = TransactionType.EXPENSE),
+        Category(id = 2, name = "Зарплата", icon = null, isActive = true, type = TransactionType.INCOME)
+    )
+
     val sampleTransactions = listOf(
-        Transaction(
-            id = 1,
-            categoryId = 2,
-            amount = 15000,
-            description = "Аванс за місяць",
-            date = System.currentTimeMillis(),
-            type = TransactionType.INCOME
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 1,
+                categoryId = 2,
+                amount = 15000,
+                description = "Аванс за місяць",
+                date = System.currentTimeMillis()
+            ),
+            category = sampleCategories[1]
         ),
-        Transaction(
-            id = 2,
-            categoryId = 1,
-            amount = 850,
-            description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 2,
+                categoryId = 1,
+                amount = 850,
+                description = "Покупки в супермаркеті",
+                date = System.currentTimeMillis() - 3600000
+            ),
+            category = sampleCategories[0]
         ),
-        Transaction(
-            id = 3,
-            categoryId = 1,
-            amount = 850,
-            description = "Шашлик",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 3,
+                categoryId = 1,
+                amount = 850,
+                description = "Шашлик",
+                date = System.currentTimeMillis() - 3600000
+            ),
+            category = sampleCategories[0]
         )
     )
 
-    val sampleCategories = listOf(
-        Category(id = 1, name = "Продукти", icon = null, isActive = true),
-        Category(id = 2, name = "Зарплата", icon = null, isActive = true)
-    )
     AppTheme {
         ThreeLatestTransactionBlock(
             transactions = sampleTransactions,
