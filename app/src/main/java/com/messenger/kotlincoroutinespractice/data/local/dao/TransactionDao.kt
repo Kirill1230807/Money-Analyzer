@@ -4,6 +4,8 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
+import com.messenger.kotlincoroutinespractice.data.local.entity.relation.TransactionWithCategoryEntity
 import com.messenger.kotlincoroutinespractice.data.local.entity.transaction.TransactionEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -12,15 +14,18 @@ interface TransactionDao {
     @Insert
     suspend fun insertTransaction(transactionEntity: TransactionEntity)
 
-    @Query("SELECT * FROM transactions ORDER BY date DESC")
-    fun getAllTransactions(): Flow<List<TransactionEntity>>
-
-    @Query("SELECT * FROM transactions WHERE id = :id")
-    suspend fun getTransaction(id: Long): TransactionEntity?
-
     @Delete
     suspend fun deleteTransaction(transaction: TransactionEntity)
 
+    @Transaction
+    @Query("SELECT * FROM transactions ORDER BY date DESC")
+    fun getAllTransactionsWithCategory(): Flow<List<TransactionWithCategoryEntity>>
+
+    @Transaction
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    suspend fun getTransaction(id: Long): TransactionWithCategoryEntity?
+
+    @Transaction
     @Query("SELECT * FROM transactions ORDER By date DESC LIMIT 3")
-    fun getLatestTransaction(): Flow<List<TransactionEntity>>
+    fun getLatestTransaction(): Flow<List<TransactionWithCategoryEntity>>
 }

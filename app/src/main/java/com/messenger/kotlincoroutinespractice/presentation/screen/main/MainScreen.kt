@@ -59,9 +59,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.messenger.kotlincoroutinespractice.domain.model.TransactionType
 import com.messenger.kotlincoroutinespractice.domain.model.category.Category
 import com.messenger.kotlincoroutinespractice.domain.model.transaction.Transaction
-import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionType
+import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionWithCategory
 import com.messenger.kotlincoroutinespractice.presentation.ui.theme.AppTheme
 import com.messenger.kotlincoroutinespractice.presentation.ui.theme.TransactionColors
 
@@ -94,8 +95,8 @@ fun MainScreenContent(
     onDismissTransactionDialog: () -> Unit = {},
     onAddCategoryClick: () -> Unit = {},
     onDismissCategoryDialog: () -> Unit = {},
-    onCreateCategory: (String) -> Unit = {},
-    onCreateTransaction: (amount: Long, categoryId: Long, description: String?, type: TransactionType) -> Unit = { _, _, _, _ -> },
+    onCreateCategory: (name: String, type: TransactionType) -> Unit = { _, _ -> },
+    onCreateTransaction: (amount: Long, categoryId: Long, description: String?) -> Unit = { _, _, _ -> },
     onNavigateToSettings: () -> Unit,
     onNavigateToTransactionHistory: () -> Unit
 ) {
@@ -355,9 +356,10 @@ private fun SummaryCard(
 @Composable
 private fun AddCategoryDialog(
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
+    onConfirm: (name: String, type: TransactionType) -> Unit
 ) {
     var categoryName by remember { mutableStateOf("") }
+    var selectedType by remember { mutableStateOf(TransactionType.EXPENSE) }
     var isError by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -371,8 +373,27 @@ private fun AddCategoryDialog(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedType == TransactionType.EXPENSE,
+                        onClick = { selectedType = TransactionType.EXPENSE },
+                        label = { Text("Витрата", style = MaterialTheme.typography.labelLarge) },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    FilterChip(
+                        selected = selectedType == TransactionType.INCOME,
+                        onClick = { selectedType = TransactionType.INCOME },
+                        label = { Text("Дохід", style = MaterialTheme.typography.labelLarge) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
                 OutlinedTextField(
                     value = categoryName,
                     onValueChange = {
@@ -400,7 +421,7 @@ private fun AddCategoryDialog(
                     if (categoryName.isBlank()) {
                         isError = true
                     } else {
-                        onConfirm(categoryName)
+                        onConfirm(categoryName, selectedType)
                     }
                 }
             ) {
@@ -419,13 +440,16 @@ private fun AddCategoryDialog(
 private fun AddTransactionDialog(
     categories: List<Category>,
     onDismiss: () -> Unit,
-    onConfirm: (amount: Long, categoryId: Long, description: String?, type: TransactionType) -> Unit,
+    onConfirm: (amount: Long, categoryId: Long, description: String?) -> Unit,
     onOpenAddCategory: () -> Unit
 ) {
     var amountText by remember { mutableStateOf("") }
     var descriptionText by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf(TransactionType.EXPENSE) }
-    var selectedCategory by remember { mutableStateOf(categories.firstOrNull()) }
+    val filteredCategories = remember(categories, selectedType) {
+        categories.filter { it.type == selectedType }
+    }
+    var selectedCategory by remember(filteredCategories) { mutableStateOf(filteredCategories.firstOrNull()) }
     var isDropdownExpanded by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -478,7 +502,7 @@ private fun AddTransactionDialog(
                 )
 
                 // Вибір категорії
-                if (categories.isEmpty()) {
+                if (filteredCategories.isEmpty()) {
                     OutlinedCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -529,7 +553,7 @@ private fun AddTransactionDialog(
                             onDismissRequest = { isDropdownExpanded = false },
                             modifier = Modifier.fillMaxWidth(0.8f)
                         ) {
-                            categories.forEach { category ->
+                            filteredCategories.forEach { category ->
                                 DropdownMenuItem(
                                     text = { Text(category.name, style = MaterialTheme.typography.bodyLarge) },
                                     onClick = {
@@ -577,7 +601,7 @@ private fun AddTransactionDialog(
                         }
 
                         else -> {
-                            onConfirm(amount, category.id, descriptionText, selectedType)
+                            onConfirm(amount, category.id, descriptionText)
                         }
                     }
                 }
@@ -600,34 +624,52 @@ private fun AddTransactionDialog(
 @Composable
 private fun MainScreenLightPreview() {
     val sampleCategories = listOf(
-        Category(id = 1, name = "Продукти", icon = null, isActive = true),
-        Category(id = 2, name = "Зарплата", icon = null, isActive = true)
+        Category(
+            id = 1,
+            name = "Продукти",
+            icon = null,
+            isActive = true,
+            type = TransactionType.EXPENSE
+        ),
+        Category(
+            id = 2,
+            name = "Зарплата",
+            icon = null,
+            isActive = true,
+            type = TransactionType.INCOME
+        )
     )
 
     val sampleTransactions = listOf(
-        Transaction(
-            id = 1,
-            categoryId = 2,
-            amount = 15000,
-            description = "Аванс за місяць",
-            date = System.currentTimeMillis(),
-            type = TransactionType.INCOME
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 1,
+                categoryId = 2,
+                amount = 15000,
+                description = "Аванс за місяць",
+                date = System.currentTimeMillis()
+            ),
+            category = sampleCategories[1]
         ),
-        Transaction(
-            id = 2,
-            categoryId = 1,
-            amount = 850,
-            description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 2,
+                categoryId = 1,
+                amount = 850,
+                description = "Покупки в супермаркеті",
+                date = System.currentTimeMillis() - 3600000
+            ),
+            category = sampleCategories[0]
         ),
-        Transaction(
-            id = 3,
-            categoryId = 1,
-            amount = 850,
-            description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 3,
+                categoryId = 1,
+                amount = 850,
+                description = "Покупки в супермаркеті",
+                date = System.currentTimeMillis() - 3600000
+            ),
+            category = sampleCategories[0]
         )
     )
 
@@ -654,34 +696,52 @@ private fun MainScreenLightPreview() {
 @Composable
 private fun MainScreenDarkPreview() {
     val sampleCategories = listOf(
-        Category(id = 1, name = "Продукти", icon = null, isActive = true),
-        Category(id = 2, name = "Зарплата", icon = null, isActive = true)
+        Category(
+            id = 1,
+            name = "Продукти",
+            icon = null,
+            isActive = true,
+            type = TransactionType.EXPENSE
+        ),
+        Category(
+            id = 2,
+            name = "Зарплата",
+            icon = null,
+            isActive = true,
+            type = TransactionType.INCOME
+        )
     )
 
     val sampleTransactions = listOf(
-        Transaction(
-            id = 1,
-            categoryId = 2,
-            amount = 15000,
-            description = "Аванс за місяць",
-            date = System.currentTimeMillis(),
-            type = TransactionType.INCOME
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 1,
+                categoryId = 2,
+                amount = 15000,
+                description = "Аванс за місяць",
+                date = System.currentTimeMillis()
+            ),
+            category = sampleCategories[1]
         ),
-        Transaction(
-            id = 2,
-            categoryId = 1,
-            amount = 850,
-            description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 2,
+                categoryId = 1,
+                amount = 850,
+                description = "Покупки в супермаркеті",
+                date = System.currentTimeMillis() - 3600000
+            ),
+            category = sampleCategories[0]
         ),
-        Transaction(
-            id = 3,
-            categoryId = 1,
-            amount = 850,
-            description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 3,
+                categoryId = 1,
+                amount = 850,
+                description = "Покупки в супермаркеті",
+                date = System.currentTimeMillis() - 3600000
+            ),
+            category = sampleCategories[0]
         )
     )
 

@@ -2,14 +2,14 @@ package com.messenger.kotlincoroutinespractice.presentation.screen.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.messenger.kotlincoroutinespractice.domain.model.TransactionType
 import com.messenger.kotlincoroutinespractice.domain.model.category.Category
 import com.messenger.kotlincoroutinespractice.domain.model.transaction.Transaction
-import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionType
+import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionWithCategory
 import com.messenger.kotlincoroutinespractice.domain.usecases.GetCategoriesUseCase
 import com.messenger.kotlincoroutinespractice.domain.usecases.GetThreeLatestTransactionsUseCase
 import com.messenger.kotlincoroutinespractice.domain.usecases.GetTotalExpenseUseCase
 import com.messenger.kotlincoroutinespractice.domain.usecases.GetTotalIncomeUseCase
-import com.messenger.kotlincoroutinespractice.domain.usecases.GetTotalSumUseCase
 import com.messenger.kotlincoroutinespractice.domain.usecases.GetTransactionsUseCase
 import com.messenger.kotlincoroutinespractice.domain.usecases.InsertCategoryUseCase
 import com.messenger.kotlincoroutinespractice.domain.usecases.InsertTransactionUseCase
@@ -21,16 +21,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 data class MainUiState(
-    val transactions: List<Transaction> = emptyList(),
+    val transactions: List<TransactionWithCategory> = emptyList(),
     val categories: List<Category> = emptyList(),
     val totalIncome: Long = 0L,
     val totalExpense: Long = 0L,
     val balance: Long = 0L,
     val isAddTransactionDialogVisible: Boolean = false,
     val isAddCategoryDialogVisible: Boolean = false,
-    val threeLatestTransaction: List<Transaction> = emptyList()
+    val threeLatestTransaction: List<TransactionWithCategory> = emptyList(),
+    val categoryError: String? = null
 )
 
 @HiltViewModel
@@ -46,6 +48,8 @@ class MainScreenViewModel @Inject constructor(
 
     private val isAddTransactionDialogVisible = MutableStateFlow(false)
     private val isAddCategoryDialogVisible = MutableStateFlow(false)
+
+    private val categoryError = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<MainUiState> = combine(
         getTransactionsUseCase(),
@@ -95,26 +99,47 @@ class MainScreenViewModel @Inject constructor(
         isAddCategoryDialogVisible.value = false
     }
 
-    fun addCategory(name: String) {
-        if (name.isBlank()) return
+    fun addCategory(name: String, type: TransactionType) {
+        val trimmed = name.trim()
+
+        if (trimmed.isEmpty()) {
+            categoryError.value = "Введіть назву категорії"
+            return
+        }
+
+        val alreadyExists = uiState.value.categories.any {
+            it.type == type && it.name.equals(trimmed, ignoreCase = true)
+        }
+        if (alreadyExists) {
+            categoryError.value = "Така категорія вже існує"
+            return
+        }
+
         viewModelScope.launch {
-            insertCategoryUseCase(
-                Category(
-                    id = 0,
-                    name = name.trim(),
-                    icon = null,
-                    isActive = true
+            try {
+                insertCategoryUseCase(
+                    Category(
+                        id = 0,
+                        name = trimmed,
+                        icon = null,
+                        isActive = true,
+                        type = type
+                    )
                 )
-            )
-            dismissAddCategoryDialog()
+                categoryError.value = null
+                dismissAddCategoryDialog()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                categoryError.value = "Не вдалося зберегти категорію"
+            }
         }
     }
 
     fun addTransaction(
         amount: Long,
         categoryId: Long,
-        description: String?,
-        type: TransactionType
+        description: String?
     ) {
         if (amount <= 0 || categoryId <= 0) return
         viewModelScope.launch {
@@ -124,8 +149,7 @@ class MainScreenViewModel @Inject constructor(
                     categoryId = categoryId,
                     amount = amount,
                     description = description?.ifBlank { null },
-                    date = System.currentTimeMillis(),
-                    type = type
+                    date = System.currentTimeMillis()
                 )
             )
             dismissAddTransactionDialog()

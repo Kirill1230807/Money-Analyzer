@@ -40,9 +40,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.messenger.kotlincoroutinespractice.domain.model.TransactionType
 import com.messenger.kotlincoroutinespractice.domain.model.category.Category
 import com.messenger.kotlincoroutinespractice.domain.model.transaction.Transaction
-import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionType
+import com.messenger.kotlincoroutinespractice.domain.model.transaction.TransactionWithCategory
 import com.messenger.kotlincoroutinespractice.presentation.ui.theme.AppTheme
 import com.messenger.kotlincoroutinespractice.presentation.ui.theme.TransactionColors
 import java.text.SimpleDateFormat
@@ -131,8 +132,8 @@ fun TransactionHistoryContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        items(uiState.transactions) { transaction ->
-                            TransactionItemBlock(transaction, categories = uiState.categories)
+                        items(uiState.transactions) { transactionWithCategory ->
+                            TransactionItemBlock(item = transactionWithCategory)
                         }
                     }
                 }
@@ -142,9 +143,11 @@ fun TransactionHistoryContent(
 }
 
 @Composable
-fun TransactionItemBlock(transaction: Transaction, categories: List<Category>) {
+fun TransactionItemBlock(item: TransactionWithCategory) {
+    val transaction = item.transaction
+    val category = item.category
     val description = transaction.description
-    val isIncome = transaction.type == TransactionType.INCOME
+    val isIncome = category.type == TransactionType.INCOME
     val isDark = isSystemInDarkTheme()
     val amountColor = if (isIncome) {
         TransactionColors.incomeColor(isDark)
@@ -155,8 +158,7 @@ fun TransactionItemBlock(transaction: Transaction, categories: List<Category>) {
     val formattedDate = remember(transaction.date) {
         SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(transaction.date))
     }
-    val category = categories.firstOrNull { category -> category.id == transaction.categoryId }
-    val categoryName = category?.name ?: "Без категорії"
+    val categoryName = category.name
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -212,36 +214,42 @@ fun TransactionItemBlock(transaction: Transaction, categories: List<Category>) {
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Theme")
 @Composable
 private fun TransactionHistoryPreview() {
-    val sampleTransactions = listOf(
-        Transaction(
-            id = 1,
-            categoryId = 2,
-            amount = 15000,
-            description = "Аванс за місяць",
-            date = System.currentTimeMillis() - 86400000,
-            type = TransactionType.INCOME
-        ),
-        Transaction(
-            id = 2,
-            categoryId = 1,
-            amount = 850,
-            description = "Покупки в супермаркеті",
-            date = System.currentTimeMillis() - 3600000,
-            type = TransactionType.EXPENSE
-        ),
-        Transaction(
-            id = 3,
-            categoryId = 1,
-            amount = 320,
-            description = "Кава та випічка",
-            date = System.currentTimeMillis(),
-            type = TransactionType.EXPENSE
-        )
+    val sampleCategories = listOf(
+        Category(id = 1, name = "Продукти", icon = null, isActive = true, type = TransactionType.EXPENSE),
+        Category(id = 2, name = "Зарплата", icon = null, isActive = true, type = TransactionType.INCOME)
     )
 
-    val sampleCategories = listOf(
-        Category(id = 1, name = "Продукти", icon = null, isActive = true),
-        Category(id = 2, name = "Зарплата", icon = null, isActive = true)
+    val sampleTransactions = listOf(
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 1,
+                categoryId = 2,
+                amount = 15000,
+                description = "Аванс за місяць",
+                date = System.currentTimeMillis() - 86400000
+            ),
+            category = sampleCategories[1]
+        ),
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 2,
+                categoryId = 1,
+                amount = 850,
+                description = "Покупки в супермаркеті",
+                date = System.currentTimeMillis() - 3600000
+            ),
+            category = sampleCategories[0]
+        ),
+        TransactionWithCategory(
+            transaction = Transaction(
+                id = 3,
+                categoryId = 1,
+                amount = 320,
+                description = "Кава та випічка",
+                date = System.currentTimeMillis()
+            ),
+            category = sampleCategories[0]
+        )
     )
 
     AppTheme {

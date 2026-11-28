@@ -2,8 +2,9 @@ package com.messenger.kotlincoroutinespractice.data.repositoryImpl
 
 import com.messenger.kotlincoroutinespractice.data.local.dao.CategoryDao
 import com.messenger.kotlincoroutinespractice.data.local.entity.category.toDomain
+import com.messenger.kotlincoroutinespractice.data.local.entity.category.toEntity
 import com.messenger.kotlincoroutinespractice.domain.model.category.Category
-import com.messenger.kotlincoroutinespractice.domain.model.category.toEntity
+import com.messenger.kotlincoroutinespractice.domain.model.TransactionType
 import com.messenger.kotlincoroutinespractice.domain.repository.CategoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -21,4 +22,11 @@ class CategoryRepositoryImpl @Inject constructor(
     override suspend fun insertCategory(category: Category): Long {
         return categoryDao.insertCategory(category.toEntity())
     }
+
+    override fun getCategoriesByType(type: TransactionType): Flow<List<Category>> {
+        return categoryDao.getCategoriesByType(type).map { categories ->
+            categories.map { it.toDomain() }
+        }
+    }
+
 }
