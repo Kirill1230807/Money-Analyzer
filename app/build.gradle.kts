@@ -6,13 +6,13 @@ plugins {
 }
 
 android {
-    namespace = "com.messenger.kotlincoroutinespractice"
+    namespace = "com.kyryloandroid.moneyanalyzer"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.messenger.kotlincoroutinespractice"
+        applicationId = "com.kyryloandroid.kotlincoroutinespractice"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
