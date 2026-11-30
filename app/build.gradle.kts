@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.kyryloandroid.kotlincoroutinespractice"
+        applicationId = "com.kyryloandroid.moneyanalyzer"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

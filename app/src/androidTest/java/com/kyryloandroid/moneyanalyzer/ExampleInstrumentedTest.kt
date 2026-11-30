@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.messenger.kotlincoroutinespractice", appContext.packageName)
+        assertEquals("com.kyryloandroid.moneyanalyzer", appContext.packageName)
     }
 }

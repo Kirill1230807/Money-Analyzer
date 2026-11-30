@@ -1,4 +1,4 @@
-package com.kyryloandroid.moneyanalyzer.presentation.screen.main
+package com.kyryloandroid.moneyanalyzer.presentation.screen.main.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -41,7 +41,6 @@ import java.util.Locale
 @Composable
 fun ThreeLatestTransactionBlock(
     transactions: List<TransactionWithCategory>?,
-    categories: List<Category>,
     onHistoryClick: () -> Unit
 ) {
     if (transactions.isNullOrEmpty()) {
@@ -213,7 +212,6 @@ private fun ThreeLatestTransactionBlockPreview() {
     AppTheme {
         ThreeLatestTransactionBlock(
             transactions = sampleTransactions,
-            categories = sampleCategories,
             onHistoryClick = {}
         )
     }
@@ -225,7 +223,6 @@ private fun ThreeLatestTransactionEmptyBlockPreview() {
     AppTheme {
         ThreeLatestTransactionBlock(
             transactions = emptyList(),
-            categories = emptyList(),
             onHistoryClick = {}
         )
     }
