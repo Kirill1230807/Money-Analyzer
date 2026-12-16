@@ -1,7 +1,10 @@
 package com.kyryloandroid.moneyanalyzer.presentation.screen.transactionsHistory
 
+import android.database.sqlite.SQLiteConstraintException
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kyryloandroid.moneyanalyzer.domain.error.AppError
 import com.kyryloandroid.moneyanalyzer.domain.model.category.Category
 import com.kyryloandroid.moneyanalyzer.domain.model.transaction.TransactionWithCategory
 import com.kyryloandroid.moneyanalyzer.domain.usecases.GetCategoriesUseCase
@@ -18,7 +21,7 @@ data class HistoryUiState(
     val transactions: List<TransactionWithCategory> = emptyList(),
     val categories: List<Category> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
+    val error: AppError? = null
 )
 
 @HiltViewModel
@@ -40,7 +43,7 @@ class TransactionHistoryViewModel @Inject constructor(
             emit(
                 HistoryUiState(
                     isLoading = false,
-                    error = exception.message
+                    error = exception.toAppError()
                 )
             )
         }.stateIn(
@@ -48,4 +51,10 @@ class TransactionHistoryViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = HistoryUiState()
         )
+}
+
+fun Throwable.toAppError(): AppError = when (this) {
+    is SQLiteConstraintException -> AppError.Database.ConstraintViolation
+    is SQLiteException -> AppError.Database.ReadFailed
+    else -> AppError.Unexpected(this)
 }
