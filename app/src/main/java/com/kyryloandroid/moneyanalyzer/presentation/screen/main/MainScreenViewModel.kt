@@ -2,6 +2,8 @@ package com.kyryloandroid.moneyanalyzer.presentation.screen.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kyryloandroid.moneyanalyzer.domain.error.AppError
+import com.kyryloandroid.moneyanalyzer.domain.error.AppResult
 import com.kyryloandroid.moneyanalyzer.domain.model.TransactionType
 import com.kyryloandroid.moneyanalyzer.domain.model.category.Category
 import com.kyryloandroid.moneyanalyzer.domain.model.transaction.Transaction
@@ -32,7 +34,7 @@ data class MainUiState(
     val isAddTransactionDialogVisible: Boolean = false,
     val isAddCategoryDialogVisible: Boolean = false,
     val threeLatestTransaction: List<TransactionWithCategory> = emptyList(),
-    val categoryError: String? = null
+    val categoryError: AppError? = null
 )
 
 @HiltViewModel
@@ -44,12 +46,12 @@ class MainScreenViewModel @Inject constructor(
     private val threeTransactionsUseCase: GetThreeLatestTransactionsUseCase,
     private val getCategoriesUseCase: GetCategoriesUseCase,
     private val insertCategoryUseCase: InsertCategoryUseCase
-): ViewModel() {
+) : ViewModel() {
 
     private val isAddTransactionDialogVisible = MutableStateFlow(false)
     private val isAddCategoryDialogVisible = MutableStateFlow(false)
 
-    private val categoryError = MutableStateFlow<String?>(null)
+    private val categoryError = MutableStateFlow<AppError?>(null)
 
     val uiState: StateFlow<MainUiState> = combine(
         getTransactionsUseCase(),
@@ -60,13 +62,14 @@ class MainScreenViewModel @Inject constructor(
             threeTransactionsUseCase(),
             combine(
                 isAddTransactionDialogVisible,
-                isAddCategoryDialogVisible
-            ) { tx, cat -> tx to cat }
+                isAddCategoryDialogVisible,
+                categoryError
+            ) { tx, cat, catError -> Triple(tx, cat, catError) }
         ) { latest, dialog -> latest to dialog }
     ) { transactions, categories, totalIncome, totalExpense, extra ->
 
         val (latestTransaction, dialogs) = extra
-        val (isAddTxVisible, isAddCatVisible) = dialogs
+        val (isAddTxVisible, isAddCatVisible, catError) = dialogs
         MainUiState(
             transactions = transactions,
             categories = categories,
@@ -75,7 +78,8 @@ class MainScreenViewModel @Inject constructor(
             balance = totalIncome - totalExpense,
             isAddTransactionDialogVisible = isAddTxVisible,
             isAddCategoryDialogVisible = isAddCatVisible,
-            threeLatestTransaction = latestTransaction
+            threeLatestTransaction = latestTransaction,
+            categoryError = catError
         )
     }.stateIn(
         scope = viewModelScope,
@@ -92,46 +96,39 @@ class MainScreenViewModel @Inject constructor(
     }
 
     fun showAddCategoryDialog() {
+        categoryError.value = null
         isAddCategoryDialogVisible.value = true
     }
 
     fun dismissAddCategoryDialog() {
+        categoryError.value = null
         isAddCategoryDialogVisible.value = false
     }
 
+    fun clearCategoryError() {
+        categoryError.value = null
+    }
+
     fun addCategory(name: String, type: TransactionType) {
-        val trimmed = name.trim()
-
-        if (trimmed.isEmpty()) {
-            categoryError.value = "Введіть назву категорії"
-            return
-        }
-
-        val alreadyExists = uiState.value.categories.any {
-            it.type == type && it.name.equals(trimmed, ignoreCase = true)
-        }
-        if (alreadyExists) {
-            categoryError.value = "Така категорія вже існує"
-            return
-        }
-
         viewModelScope.launch {
-            try {
-                insertCategoryUseCase(
-                    Category(
-                        id = 0,
-                        name = trimmed,
-                        icon = null,
-                        isActive = true,
-                        type = type
-                    )
-                )
-                categoryError.value = null
-                dismissAddCategoryDialog()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                categoryError.value = "Не вдалося зберегти категорію"
+            val result = insertCategoryUseCase(
+                Category(
+                    id = 0,
+                    name = name,
+                    icon = null,
+                    isActive = true,
+                    type = type
+                ),
+                existingCategories = uiState.value.categories
+            )
+            when (result) {
+                is AppResult.Success -> {
+                    categoryError.value = null
+                    dismissAddCategoryDialog()
+                }
+                is AppResult.Error -> {
+                    categoryError.value = result.error
+                }
             }
         }
     }

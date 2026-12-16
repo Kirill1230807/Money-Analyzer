@@ -3,6 +3,9 @@ package com.kyryloandroid.moneyanalyzer.data.repository.impl
 import com.kyryloandroid.moneyanalyzer.data.local.dao.CategoryDao
 import com.kyryloandroid.moneyanalyzer.data.local.entity.category.toDomain
 import com.kyryloandroid.moneyanalyzer.data.local.entity.category.toEntity
+import com.kyryloandroid.moneyanalyzer.data.local.helpfun.safeDbCall
+import com.kyryloandroid.moneyanalyzer.domain.error.AppError
+import com.kyryloandroid.moneyanalyzer.domain.error.AppResult
 import com.kyryloandroid.moneyanalyzer.domain.model.category.Category
 import com.kyryloandroid.moneyanalyzer.domain.model.TransactionType
 import com.kyryloandroid.moneyanalyzer.domain.repository.CategoryRepository
@@ -19,8 +22,10 @@ class CategoryRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun insertCategory(category: Category): Long {
-        return categoryDao.insertCategory(category.toEntity())
+    override suspend fun insertCategory(category: Category): AppResult<Long, AppError> {
+        return safeDbCall {
+            categoryDao.insertCategory(category.toEntity())
+        }
     }
 
     override fun getCategoriesByType(type: TransactionType): Flow<List<Category>> {

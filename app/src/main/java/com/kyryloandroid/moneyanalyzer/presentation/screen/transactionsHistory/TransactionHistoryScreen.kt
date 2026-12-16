@@ -105,7 +105,7 @@ fun TransactionHistoryContent(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Помилка завантаження",
+                            text = "Помилка завантаження: ${uiState.error}",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -133,8 +133,20 @@ fun TransactionHistoryContent(
 @Composable
 private fun TransactionHistoryPreview() {
     val sampleCategories = listOf(
-        Category(id = 1, name = "Продукти", icon = null, isActive = true, type = TransactionType.EXPENSE),
-        Category(id = 2, name = "Зарплата", icon = null, isActive = true, type = TransactionType.INCOME)
+        Category(
+            id = 1,
+            name = "Продукти",
+            icon = null,
+            isActive = true,
+            type = TransactionType.EXPENSE
+        ),
+        Category(
+            id = 2,
+            name = "Зарплата",
+            icon = null,
+            isActive = true,
+            type = TransactionType.INCOME
+        )
     )
 
     val sampleTransactions = listOf(

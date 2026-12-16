@@ -23,12 +23,13 @@ import com.kyryloandroid.moneyanalyzer.domain.model.TransactionType
 
 @Composable
 fun AddCategoryDialog(
+    errorMessage: String?,
+    onClearError: () -> Unit,
     onDismiss: () -> Unit,
     onConfirm: (name: String, type: TransactionType) -> Unit
 ) {
     var categoryName by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf(TransactionType.EXPENSE) }
-    var isError by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -49,14 +50,20 @@ fun AddCategoryDialog(
                 ) {
                     FilterChip(
                         selected = selectedType == TransactionType.EXPENSE,
-                        onClick = { selectedType = TransactionType.EXPENSE },
+                        onClick = {
+                            selectedType = TransactionType.EXPENSE
+                            if (errorMessage != null) onClearError()
+                        },
                         label = { Text("Витрата", style = MaterialTheme.typography.labelLarge) },
                         modifier = Modifier.weight(1f)
                     )
 
                     FilterChip(
                         selected = selectedType == TransactionType.INCOME,
-                        onClick = { selectedType = TransactionType.INCOME },
+                        onClick = {
+                            selectedType = TransactionType.INCOME
+                            if (errorMessage != null) onClearError()
+                        },
                         label = { Text("Дохід", style = MaterialTheme.typography.labelLarge) },
                         modifier = Modifier.weight(1f)
                     )
@@ -66,31 +73,28 @@ fun AddCategoryDialog(
                     value = categoryName,
                     onValueChange = {
                         categoryName = it
-                        isError = false
+                        if (errorMessage != null) onClearError()
                     },
                     label = { Text("Назва категорії", style = MaterialTheme.typography.bodyMedium) },
                     singleLine = true,
-                    isError = isError,
+                    isError = errorMessage != null,
+                    supportingText = errorMessage?.let { msg ->
+                        {
+                            Text(
+                                text = msg,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                if (isError) {
-                    Text(
-                        text = "Введіть назву категорії",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    if (categoryName.isBlank()) {
-                        isError = true
-                    } else {
-                        onConfirm(categoryName, selectedType)
-                    }
+                    onConfirm(categoryName.trim(), selectedType)
                 }
             ) {
                 Text("Зберегти", style = MaterialTheme.typography.labelLarge)

@@ -37,6 +37,7 @@ import com.kyryloandroid.moneyanalyzer.domain.model.TransactionType
 import com.kyryloandroid.moneyanalyzer.domain.model.category.Category
 import com.kyryloandroid.moneyanalyzer.domain.model.transaction.Transaction
 import com.kyryloandroid.moneyanalyzer.domain.model.transaction.TransactionWithCategory
+import com.kyryloandroid.moneyanalyzer.presentation.helpfun.toUiMessage
 import com.kyryloandroid.moneyanalyzer.presentation.screen.main.components.*
 import com.kyryloandroid.moneyanalyzer.presentation.ui.theme.AppTheme
 
@@ -57,7 +58,8 @@ fun MainScreen(
         onCreateCategory = viewModel::addCategory,
         onCreateTransaction = viewModel::addTransaction,
         onNavigateToSettings = onNavigateToSettings,
-        onNavigateToTransactionHistory = onNavigateToTransactionHistory
+        onNavigateToTransactionHistory = onNavigateToTransactionHistory,
+        clearCategoryError = viewModel::clearCategoryError
     )
 }
 
@@ -72,7 +74,8 @@ fun MainScreenContent(
     onCreateCategory: (name: String, type: TransactionType) -> Unit = { _, _ -> },
     onCreateTransaction: (amount: Long, categoryId: Long, description: String?) -> Unit = { _, _, _ -> },
     onNavigateToSettings: () -> Unit,
-    onNavigateToTransactionHistory: () -> Unit
+    onNavigateToTransactionHistory: () -> Unit,
+    clearCategoryError: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -182,7 +185,9 @@ fun MainScreenContent(
     if (uiState.isAddCategoryDialogVisible) {
         AddCategoryDialog(
             onDismiss = onDismissCategoryDialog,
-            onConfirm = onCreateCategory
+            onConfirm = onCreateCategory,
+            errorMessage = uiState.categoryError?.toUiMessage(),
+            onClearError = clearCategoryError
         )
     }
 
@@ -266,7 +271,8 @@ private fun MainScreenLightPreview() {
                 threeLatestTransaction = sampleTransactions
             ),
             onNavigateToSettings = {},
-            onNavigateToTransactionHistory = {}
+            onNavigateToTransactionHistory = {},
+            clearCategoryError = {}
         )
     }
 }
@@ -338,7 +344,8 @@ private fun MainScreenDarkPreview() {
                 threeLatestTransaction = sampleTransactions
             ),
             onNavigateToSettings = {},
-            onNavigateToTransactionHistory = {}
+            onNavigateToTransactionHistory = {},
+            clearCategoryError = {}
         )
     }
 }
